@@ -35,16 +35,12 @@ class Card {
         const suitSymbol = SUIT_DATA[this.suit].symbol;
 
         el.innerHTML = `
-            <div class="card-corner top">
-                <span>${rankSymbol}</span>
-                <span>${suitSymbol}</span>
-            </div>
-            <div class="card-center">${suitSymbol}</div>
-            <div class="card-corner bottom">
-                <span>${rankSymbol}</span>
-                <span>${suitSymbol}</span>
+            <div class="card-face" aria-hidden="true">
+                <span class="card-rank">${rankSymbol}</span>
+                <span class="card-suit">${suitSymbol}</span>
             </div>
         `;
+        el.setAttribute('aria-label', `${rankSymbol} ${suitSymbol}`);
 
         return el;
     }

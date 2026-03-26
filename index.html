@@ -37,26 +37,48 @@
                 <button id="btn-mobile" class="platform-btn">
                     <div class="platform-icon">📱</div>
                     <div class="platform-label">Smartphone</div>
-                    <div class="platform-desc">横向き・タッチ操作向け</div>
+                    <div class="platform-desc">縦向き・横向き・タッチ操作向け</div>
                 </button>
             </div>
 
-            <div id="mobile-handedness-panel" class="handedness-panel hidden">
-                <div class="handedness-title">スマホの持ち手を選んでください</div>
-                <div class="handedness-subtitle">右手用は通常配置、左手用は盤面を左右反転します</div>
-                <div class="handedness-buttons">
-                    <button id="btn-mobile-right" class="handedness-btn">
-                        <span class="handedness-emoji">🤚</span>
-                        <span class="handedness-label">右手用</span>
-                        <span class="handedness-desc">通常レイアウト</span>
-                    </button>
-                    <button id="btn-mobile-left" class="handedness-btn">
-                        <span class="handedness-emoji">🫲</span>
-                        <span class="handedness-label">左手用</span>
-                        <span class="handedness-desc">左右反転レイアウト</span>
-                    </button>
+            <div id="mobile-setup-panel" class="handedness-panel hidden">
+                <div class="handedness-title">スマホのレイアウトを選んでください</div>
+                <div class="handedness-subtitle">縦向き・横向きの切り替えと、右手用 / 左手用レイアウトの両方に対応しました</div>
+
+                <div class="setup-section">
+                    <div class="setup-label">画面の向き</div>
+                    <div class="setup-option-buttons">
+                        <button id="btn-orientation-landscape" class="setup-option-btn selected" type="button">
+                            <span class="setup-option-icon">↔️</span>
+                            <span class="setup-option-title">横向き</span>
+                            <span class="setup-option-desc">広く見やすい標準レイアウト</span>
+                        </button>
+                        <button id="btn-orientation-portrait" class="setup-option-btn" type="button">
+                            <span class="setup-option-icon">↕️</span>
+                            <span class="setup-option-title">縦向き</span>
+                            <span class="setup-option-desc">片手でも遊びやすい縦長表示</span>
+                        </button>
+                    </div>
                 </div>
-                <button id="btn-mobile-back" class="handedness-back-btn">← 戻る</button>
+
+                <div class="setup-section">
+                    <div class="setup-label">持ち手</div>
+                    <div class="setup-option-buttons">
+                        <button id="btn-handedness-right" class="setup-option-btn selected" type="button">
+                            <span class="setup-option-icon">🤚</span>
+                            <span class="setup-option-title">右手用</span>
+                            <span class="setup-option-desc">通常レイアウト</span>
+                        </button>
+                        <button id="btn-handedness-left" class="setup-option-btn" type="button">
+                            <span class="setup-option-icon">🫲</span>
+                            <span class="setup-option-title">左手用</span>
+                            <span class="setup-option-desc">左右反転レイアウト</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="btn-mobile-start" class="btn primary mobile-start-btn" type="button">この設定でゲーム開始</button>
+                <button id="btn-mobile-back" class="handedness-back-btn" type="button">← 戻る</button>
             </div>
         </div>
     </div>
@@ -65,8 +87,8 @@
     <div id="rotate-warning" class="hidden">
         <div class="rotate-content">
             <div class="rotate-icon">📱</div>
-            <p>スマホを横向きにしてください</p>
-            <p style="font-size:0.8rem; opacity:0.7">Please rotate your device</p>
+            <p id="rotate-warning-ja">スマホを横向きにしてください</p>
+            <p id="rotate-warning-en" style="font-size:0.8rem; opacity:0.7">Please rotate your device to landscape</p>
         </div>
     </div>
 

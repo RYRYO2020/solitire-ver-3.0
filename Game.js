@@ -32,8 +32,11 @@ class Game {
         this.history  = [];
 
         this.isMobile       = document.body.classList.contains('mobile-mode');
+        this.orientation    = document.body.dataset.orientation || 'landscape';
         this.handedness     = document.body.dataset.handedness || 'right';
-        this.tableauOffsetY = this.isMobile ? 15 : GAME_CONFIG.TABLEAU_OFFSET_Y;
+        this.tableauOffsetY = this.isMobile
+            ? (this.orientation === 'portrait' ? 12 : 15)
+            : GAME_CONFIG.TABLEAU_OFFSET_Y;
         this.isBusy         = false;
         this._busyTimer     = null;
 
@@ -1246,7 +1249,7 @@ class Game {
         const rects = animate ? cards.map(el => el.getBoundingClientRect()) : [];
 
         // [FIX G] モバイルでは 3 枚目のズレを抑える
-        const shiftPx = this.isMobile ? 12 : 20;
+        const shiftPx = this.isMobile ? (this.orientation === 'portrait' ? 8 : 12) : 20;
 
         cards.forEach((el, i) => {
             let shift = 0;
@@ -1305,9 +1308,14 @@ async function exitFullscreen() {
     } catch (_) {}
 }
 
-async function lockLandscape() {
+const mobileSetupState = {
+    orientation: 'landscape',
+    handedness: 'right'
+};
+
+async function lockOrientation(mode = 'landscape') {
     try {
-        if (screen.orientation?.lock) { await screen.orientation.lock('landscape'); return true; }
+        if (screen.orientation?.lock) { await screen.orientation.lock(mode); return true; }
     } catch (e) { console.warn('Orientation lock:', e.name); }
     return false;
 }
@@ -1320,13 +1328,25 @@ function applyIosFullscreenMeta() {
     }
 }
 
-function showMobileHandednessChooser() {
-    document.getElementById('platform-select')?.classList.add('hidden');
-    document.getElementById('mobile-handedness-panel')?.classList.remove('hidden');
+function refreshMobileSetupButtons() {
+    document.querySelectorAll('#mobile-setup-panel .setup-option-btn').forEach(btn => btn.classList.remove('selected'));
+    document.getElementById(`btn-orientation-${mobileSetupState.orientation}`)?.classList.add('selected');
+    document.getElementById(`btn-handedness-${mobileSetupState.handedness}`)?.classList.add('selected');
 }
 
-function hideMobileHandednessChooser() {
-    document.getElementById('mobile-handedness-panel')?.classList.add('hidden');
+function updateMobileSetupSelection(type, value) {
+    mobileSetupState[type] = value;
+    refreshMobileSetupButtons();
+}
+
+function showMobileSetupChooser() {
+    refreshMobileSetupButtons();
+    document.getElementById('platform-select')?.classList.add('hidden');
+    document.getElementById('mobile-setup-panel')?.classList.remove('hidden');
+}
+
+function hideMobileSetupChooser() {
+    document.getElementById('mobile-setup-panel')?.classList.add('hidden');
     document.getElementById('platform-select')?.classList.remove('hidden');
 }
 
@@ -1334,35 +1354,46 @@ function hideMobileHandednessChooser() {
 function showHomeScreen() {
     document.getElementById('app').classList.add('hidden');
     document.getElementById('home-screen').style.display = 'flex';
-    hideMobileHandednessChooser();
+    document.getElementById('rotate-warning')?.classList.add('hidden');
+    document.getElementById('fs-banner')?.style && (document.getElementById('fs-banner').style.display = 'none');
+    hideMobileSetupChooser();
     if (window._gameInstance) {
         window._gameInstance.destroy(); // [FIX A]
         window._gameInstance = null;
     }
-    document.body.classList.remove('mobile-mode', 'pc-mode', 'left-handed', 'right-handed');
+    document.body.classList.remove('mobile-mode', 'pc-mode', 'left-handed', 'right-handed', 'mobile-landscape', 'mobile-portrait');
     delete document.body.dataset.device;
     delete document.body.dataset.handedness;
+    delete document.body.dataset.orientation;
     exitFullscreen();
 }
 
-async function startGame(deviceType, handedness = 'right') {
-    document.body.classList.remove('mobile-mode', 'pc-mode', 'left-handed', 'right-handed');
+async function startGame(deviceType, handedness = 'right', orientation = 'landscape') {
+    document.body.classList.remove('mobile-mode', 'pc-mode', 'left-handed', 'right-handed', 'mobile-landscape', 'mobile-portrait');
     document.body.classList.add(`${deviceType}-mode`);
     document.body.classList.add(handedness === 'left' ? 'left-handed' : 'right-handed');
+    if (deviceType === 'mobile') {
+        document.body.classList.add(orientation === 'portrait' ? 'mobile-portrait' : 'mobile-landscape');
+    }
     document.body.dataset.device = deviceType;
     document.body.dataset.handedness = handedness;
+    document.body.dataset.orientation = deviceType === 'mobile' ? orientation : 'landscape';
+    mobileSetupState.handedness = handedness;
+    mobileSetupState.orientation = orientation;
 
     document.getElementById('home-screen').style.display = 'none';
     document.getElementById('app').classList.remove('hidden');
+    document.getElementById('rotate-warning')?.classList.add('hidden');
 
     if (deviceType === 'mobile') {
         applyIosFullscreenMeta();
         await requestFullscreen(document.documentElement);
         setTimeout(async () => {
-            if (!await lockLandscape()) checkOrientation();
+            await lockOrientation(orientation);
+            checkOrientation();
         }, 300);
-        document.addEventListener('fullscreenchange',       onFullscreenChange);
-        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    } else {
+        document.getElementById('rotate-warning')?.classList.add('hidden');
     }
 
     // [FIX 2] 既存インスタンスを破棄してから新規生成
@@ -1396,18 +1427,37 @@ let _orientationListenerAdded = false;
 
 function checkOrientation() {
     const warn = document.getElementById('rotate-warning');
-    const upd  = () => warn.classList.toggle('hidden', !(window.innerHeight > window.innerWidth));
+    const ja   = document.getElementById('rotate-warning-ja');
+    const en   = document.getElementById('rotate-warning-en');
+    const upd  = () => {
+        const isMobileGame = document.body.dataset.device === 'mobile';
+        const target = document.body.dataset.orientation || 'landscape';
+        const isPortraitNow = window.innerHeight > window.innerWidth;
+        const isMatched = target === 'portrait' ? isPortraitNow : !isPortraitNow;
+        if (ja) ja.textContent = target === 'portrait' ? 'スマホを縦向きにしてください' : 'スマホを横向きにしてください';
+        if (en) en.textContent = target === 'portrait'
+            ? 'Please rotate your device to portrait'
+            : 'Please rotate your device to landscape';
+        warn.classList.toggle('hidden', !isMobileGame || isMatched);
+    };
     upd();
     if (!_orientationListenerAdded) {
         window.addEventListener('resize', upd);
+        window.addEventListener('orientationchange', upd);
         _orientationListenerAdded = true;
     }
 }
 
 window.onload = () => {
-    document.getElementById('btn-pc').addEventListener('click',           () => startGame('pc', 'right'));
-    document.getElementById('btn-mobile').addEventListener('click',       () => showMobileHandednessChooser());
-    document.getElementById('btn-mobile-right').addEventListener('click', () => startGame('mobile', 'right'));
-    document.getElementById('btn-mobile-left').addEventListener('click',  () => startGame('mobile', 'left'));
-    document.getElementById('btn-mobile-back').addEventListener('click',  () => hideMobileHandednessChooser());
+    refreshMobileSetupButtons();
+    document.getElementById('btn-pc').addEventListener('click', () => startGame('pc', 'right', 'landscape'));
+    document.getElementById('btn-mobile').addEventListener('click', () => showMobileSetupChooser());
+    document.getElementById('btn-orientation-landscape').addEventListener('click', () => updateMobileSetupSelection('orientation', 'landscape'));
+    document.getElementById('btn-orientation-portrait').addEventListener('click', () => updateMobileSetupSelection('orientation', 'portrait'));
+    document.getElementById('btn-handedness-right').addEventListener('click', () => updateMobileSetupSelection('handedness', 'right'));
+    document.getElementById('btn-handedness-left').addEventListener('click', () => updateMobileSetupSelection('handedness', 'left'));
+    document.getElementById('btn-mobile-start').addEventListener('click', () => startGame('mobile', mobileSetupState.handedness, mobileSetupState.orientation));
+    document.getElementById('btn-mobile-back').addEventListener('click', () => hideMobileSetupChooser());
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 };
